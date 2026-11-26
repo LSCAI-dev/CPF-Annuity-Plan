@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>OA Payout</title>
+<title>Monthly Payout Planner</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="OA Payout">
+<meta name="apple-mobile-web-app-title" content="Payout Planner">
 <meta name="theme-color" content="#0B0A12">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -44,6 +44,11 @@ h2{font-size:18px;font-weight:600}
 .money span{color:var(--muted);font-weight:600}
 .money input,.small input{border:0;background:transparent;color:var(--ink);font:600 26px "IBM Plex Mono",monospace;width:100%;outline:none;min-width:0}
 .money:focus-within,.small:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.acct{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px}
+.acct button{border:0;background:none;color:var(--muted);border-radius:10px;padding:10px 6px;font:700 14px Manrope,sans-serif;cursor:pointer;display:grid;gap:2px}
+.acct button small{font:500 11px Manrope,sans-serif;color:var(--muted)}
+.acct button[aria-pressed="true"]{background:var(--grad);color:#fff}
+.acct button[aria-pressed="true"] small{color:#F2EAFF}
 .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .chips.six{grid-template-columns:repeat(3,1fr)}
 .chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:9px 4px;font:600 13px Manrope,sans-serif;cursor:pointer}
@@ -65,6 +70,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .tier{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:8px 12px;background:var(--surface2)}
 .tier+.tier{border-top:1px solid var(--line)}
 .tier .t{font-size:13px;font-weight:600}
+.tier .t .sz{display:inline-flex;align-items:center;gap:2px;margin-left:2px}
+.tier .t .sz input{width:6.2em;font-size:14px;padding:2px 6px;color:var(--ink);text-align:right}
 .tier .t small{display:block;font-size:11px;font-weight:500;color:var(--muted)}
 .tier .r{display:flex;align-items:center;gap:4px}
 .tier input{width:4.2em;border:1px solid var(--line);background:var(--surface);color:var(--teal);font:600 18px "IBM Plex Mono",monospace;border-radius:8px;padding:4px 8px;text-align:right;outline:none}
@@ -106,14 +113,20 @@ th:first-child,td:first-child{text-align:left}
 <body>
 <div class="wrap">
   <header>
-    <h1>OA Payout Planner</h1>
-    <p class="lede">Turn your CPF balance into a monthly income that rises with inflation, with tiered interest on the first S$60k. Key in your figures — the payout updates instantly.</p>
+    <h1>Monthly Payout Planner</h1>
+    <p class="lede">Turn a CPF RA, CPF OA or any other balance into a monthly income that rises with inflation, with optional tiered interest. Key in your figures — the payout updates instantly.</p>
   </header>
+
+  <div class="acct" role="group" aria-label="Account type">
+    <button id="a-ra" data-acct="ra" aria-pressed="true">CPF RA<small>4% flat</small></button>
+    <button id="a-oa" data-acct="oa" aria-pressed="false">CPF OA<small>4.5 / 3.5 / 2.5%</small></button>
+    <button id="a-other" data-acct="other" aria-pressed="false">Others<small>your own rates</small></button>
+  </div>
 
   <div class="grid">
     <section class="panel" aria-label="Your settings">
       <div class="field">
-        <label class="label" for="bal">CPF balance at retirement</label>
+        <label class="label" for="bal" id="balLabel">RA balance at retirement</label>
         <div class="money"><span>S$</span><input id="bal" class="num" inputmode="numeric" value="300,000"></div>
         <div class="chips" id="balChips"></div>
       </div>
@@ -134,9 +147,9 @@ th:first-child,td:first-child{text-align:left}
       <div class="field">
         <span class="label">Interest rate tiers <em id="eff"></em></span>
         <div class="tiers">
-          <div class="tier"><div class="t">First S$30,000<small id="amt1"></small></div><label class="r"><input id="t1" inputmode="decimal" value="6" aria-label="Interest on first S$30,000"><span>%</span></label><div class="fill"><i id="f1"></i></div></div>
-          <div class="tier"><div class="t">Next S$30,000<small id="amt2"></small></div><label class="r"><input id="t2" inputmode="decimal" value="5" aria-label="Interest on next S$30,000"><span>%</span></label><div class="fill"><i id="f2"></i></div></div>
-          <div class="tier"><div class="t">Above S$60,000<small id="amt3"></small></div><label class="r"><input id="t3" inputmode="decimal" value="4" aria-label="Interest on amount above S$60,000"><span>%</span></label><div class="fill"><i id="f3"></i></div></div>
+          <div class="tier"><div class="t">First <span class="sz">S$<input id="s1" inputmode="numeric" value="30,000" aria-label="Size of tier 1"></span><small id="amt1"></small></div><label class="r"><input id="t1" inputmode="decimal" value="6" aria-label="Interest rate on tier 1"><span>%</span></label><div class="fill"><i id="f1"></i></div></div>
+          <div class="tier"><div class="t">Next <span class="sz">S$<input id="s2" inputmode="numeric" value="30,000" aria-label="Size of tier 2"></span><small id="amt2"></small></div><label class="r"><input id="t2" inputmode="decimal" value="5" aria-label="Interest rate on tier 2"><span>%</span></label><div class="fill"><i id="f2"></i></div></div>
+          <div class="tier"><div class="t" id="t3lab">Above S$60,000<small id="amt3"></small></div><label class="r"><input id="t3" inputmode="decimal" value="4" aria-label="Interest rate above tier 2"><span>%</span></label><div class="fill"><i id="f3"></i></div></div>
         </div>
       </div>
 
@@ -150,7 +163,7 @@ th:first-child,td:first-child{text-align:left}
           <div class="small"><span>S$</span><input id="keep" class="num" inputmode="numeric" value="0"></div>
         </div>
       </div>
-      <p class="hint">Tier rates are re-applied every month to whatever balance is left, so as you draw down, more of it sits in the higher-rate tiers. Inflation raises your payout each year by that % — set it to 0 for a flat payout. "Leave behind" is the balance left at the end.</p>
+      <p class="hint"><span id="acctNote"></span> Tier amounts and rates are adjustable and re-applied every month to whatever balance is left, so as you draw down, more of it sits in the higher-rate tiers. Inflation raises your payout each year by that % — set it to 0 for a flat payout. "Leave behind" is the balance left at the end.</p>
     </section>
 
     <section class="panel" aria-label="Your payout" aria-live="polite">
@@ -170,7 +183,7 @@ th:first-child,td:first-child{text-align:left}
       </div>
       <div>
         <h2>Balance over time</h2>
-        <svg class="chart" id="chart" viewBox="0 0 520 220" role="img" aria-label="CPF balance declining over the payout period"></svg>
+        <svg class="chart" id="chart" viewBox="0 0 520 220" role="img" aria-label="Balance declining over the payout period"></svg>
       </div>
       <div>
         <h2>Monthly payout by age</h2>
@@ -196,8 +209,10 @@ th:first-child,td:first-child{text-align:left}
 
   <section class="panel note">
     <h2 style="color:var(--ink)">How this works</h2>
-    <p>Each month, interest is worked out on the balance in three slices: the first S$30,000 at tier 1, the next S$30,000 at tier 2, and anything above S$60,000 at tier 3 (each annual rate ÷ 12). Payouts are made at the end of each month and stay the same within a year; each new year the monthly payout rises by the inflation rate. Because the blended rate changes as the balance falls, the starting payout is solved numerically so the account lands exactly on your "leave behind" figure at the last payout.</p>
-    <p>Example: on S$300,000 the first month's interest is (30,000×6% + 30,000×5% + 240,000×4%) ÷ 12 = S$1,075, a blended 4.3% a year. Setting all three tiers to 2.5% and inflation to 0% gives S$1,590/month — the same as the reference planner.</p>
+    <p>Each month, interest is worked out on the balance in three slices: the first tier amount (default S$30,000) at tier 1, the next tier amount (default S$30,000) at tier 2, and anything above both at tier 3 (each annual rate ÷ 12). Payouts are made at the end of each month and stay the same within a year; each new year the monthly payout rises by the inflation rate. Because the blended rate changes as the balance falls, the starting payout is solved numerically so the account lands exactly on your "leave behind" figure at the last payout.</p>
+    <p><b style="color:var(--ink)">CPF RA:</b> a flat 4% on the whole balance — no tiers (all three tiers set to 4%). On S$300,000 the first month's interest is 300,000 × 4% ÷ 12 = S$1,000.</p>
+    <p><b style="color:var(--ink)">CPF OA:</b> 2.5% base, plus extra 2% on the first S$30,000 and extra 1% on the next S$30,000 (of combined balances) → 4.5% / 3.5% / 2.5%. If part of the first S$60k is already used by your other CPF balances, shrink the tier amounts to match.</p>
+    <p><b style="color:var(--ink)">Others:</b> type your own rates. Use the same rate in all three tiers for a single flat rate — 2.5% in all three with 0% inflation gives S$1,590/month on S$300,000 over 20 years, matching the reference planner.</p>
     <p>This is an illustration, not CPF's official calculator. Actual CPF interest is computed monthly and credited annually, extra-interest rules depend on your accounts and age, withdrawal rules apply, and rates can change. Confirm with CPF Board (cpf.gov.sg) before deciding.</p>
   </section>
 </div>
@@ -207,13 +222,26 @@ const $=id=>document.getElementById(id);
 const fmt=n=>'S$'+Math.round(n).toLocaleString('en-SG');
 const parse=s=>parseFloat(String(s).replace(/[^0-9.]/g,''))||0;
 const BALS=[100,200,300,400,500,600,700,800], YRS=[5,10,15,20,25,30];
-const TIER=30000;
-const st={bal:300000,age:65,yrs:20,t1:6,t2:5,t3:4,keep:0,infl:3};
+const ACCTS={
+  ra:{t:[4,4,4],label:'RA balance at retirement',note:'CPF RA: flat 4%, no tiered interest.'},
+  oa:{t:[4.5,3.5,2.5],label:'OA balance at retirement',note:'CPF OA: 2.5% base + extra 2% on first S$30k + extra 1% on next S$30k (combined balances).'},
+  other:{t:[3,3,3],label:'Balance at start',note:'Others: enter your own rates — same rate in all three tiers for a flat rate.'}
+};
+const st={acct:'ra',bal:300000,age:65,yrs:20,t1:4,t2:4,t3:4,s1:30000,s2:30000,keep:0,infl:3};
+function slices(b){b=Math.max(b,0);const a=Math.min(b,st.s1), c=Math.min(Math.max(b-st.s1,0),st.s2);return [a,c,Math.max(b-st.s1-st.s2,0)];}
+function setAcct(k){
+  st.acct=k; const a=ACCTS[k];
+  [st.t1,st.t2,st.t3]=a.t; ['s1','s2'].forEach(k=>{$(k).addEventListener('input',e=>{st[k]=parse(e.target.value);render();});$(k).addEventListener('blur',e=>{e.target.value=st[k].toLocaleString('en-SG');});});
+['t1','t2','t3'].forEach((id,i)=>$(id).value=a.t[i]);
+  document.querySelectorAll('[data-acct]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.acct===k));
+  $('balLabel').textContent=a.label; $('acctNote').textContent=a.note;
+  render();
+}
 
 // Annual interest on a balance, split across the three tiers
 function yearlyInt(b){
   if(b<=0) return 0;
-  const s1=Math.min(b,TIER), s2=Math.min(Math.max(b-TIER,0),TIER), s3=Math.max(b-2*TIER,0);
+  const [s1,s2,s3]=slices(b);
   return (s1*st.t1+s2*st.t2+s3*st.t3)/100;
 }
 // Run the payout for given starting payout p1; returns end balance
@@ -249,10 +277,11 @@ function chips(){
 }
 
 function tiersView(){
-  const b=st.bal, s=[Math.min(b,TIER),Math.min(Math.max(b-TIER,0),TIER),Math.max(b-2*TIER,0)], r=[st.t1,st.t2,st.t3];
+  const b=st.bal, s=slices(b), r=[st.t1,st.t2,st.t3], sz=[st.s1,st.s2];
+  $('t3lab').firstChild.textContent='Above '+fmt(st.s1+st.s2);
   s.forEach((v,i)=>{
     $('amt'+(i+1)).textContent=`${fmt(v)} in this tier → ${fmt(v*r[i]/100)}/yr`;
-    $('f'+(i+1)).style.width=(i<2?v/TIER*100:(b>0?v/b*100:0))+'%';
+    $('f'+(i+1)).style.width=(i<2?(sz[i]>0?v/sz[i]*100:0):(b>0?v/b*100:0))+'%';
   });
   $('eff').textContent=b>0?`Blended ${(yearlyInt(b)/b*100).toFixed(2)}% today`:'';
 }
@@ -267,8 +296,8 @@ function chart(pts){
     g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/>`+
        `<text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${short(v)}</text>`;
   }
-  // tier lines at S$30k and S$60k
-  [TIER,2*TIER].forEach(v=>{ if(v<top) g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--teal)" stroke-opacity=".5" stroke-dasharray="4 4"/>`; });
+  // tier boundary lines
+  [st.s1,st.s1+st.s2].forEach(v=>{ if(v>0&&v<top) g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--teal)" stroke-opacity=".5" stroke-dasharray="4 4"/>`; });
   const every=Math.max(1,Math.ceil((pts.length-1)/5));
   pts.forEach((p,i)=>{ if(i%every===0||i===pts.length-1){
     g+=`<text x="${x(i)}" y="${H-8}" text-anchor="${i===0?'start':i===pts.length-1?'end':'middle'}" font-size="11" fill="var(--muted)">Age ${p.age}</text>`;}});
@@ -333,10 +362,11 @@ $('infl').addEventListener('input',e=>{st.infl=Math.min(20,parse(e.target.value)
 $('keep').addEventListener('input',e=>{st.keep=parse(e.target.value);render();});
 $('keep').addEventListener('blur',e=>{e.target.value=st.keep.toLocaleString('en-SG');});
 document.addEventListener('click',e=>{
+  const ac=e.target.closest('[data-acct]'); if(ac){setAcct(ac.dataset.acct);return;}
   const b=e.target.closest('[data-b]'); if(b){st.bal=+b.dataset.b;$('bal').value=st.bal.toLocaleString('en-SG');render();return;}
   const y=e.target.closest('[data-y]'); if(y){st.yrs=+y.dataset.y;$('yrs').value=st.yrs;render();}
 });
-render();
+setAcct('ra');
 </script>
 
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}</script>
